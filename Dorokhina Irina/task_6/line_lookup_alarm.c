@@ -10,15 +10,15 @@ typedef struct {
     int length;
 } LineInfo;
 
-static const char *g_filename = NULL;
+static const char *g_filename = NULL;// имя файла и дискриптор 
 static int g_fd = -1;
 
-void alarm_handler(int sig) {
+void alarm_handler(int sig) {//обработчик сигнала
     (void)sig;
     const char *msg = "\n[TIMEOUT] Time is up! Printing full file content...\n";
     write(STDOUT_FILENO, msg, strlen(msg));
 
-    int fd = open(g_filename, O_RDONLY);
+    int fd = open(g_filename, O_RDONLY);//открываю заново, чтение блоками и вывод 
     if (fd != -1) {
         char buf[4096];
         ssize_t n;
@@ -30,7 +30,7 @@ void alarm_handler(int sig) {
     _exit(EXIT_SUCCESS);
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {//проверка, открытие 
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
         return 1;
@@ -44,7 +44,7 @@ int main(int argc, char *argv[]) {
     }
     g_fd = fd;
 
-    LineInfo *table = NULL;
+    LineInfo *table = NULL;//построение таблицы 
     int num_lines = 0, capacity = 0;
     char ch;
     long pos = 0, line_start = 0;
@@ -72,25 +72,25 @@ int main(int argc, char *argv[]) {
         num_lines++;
     }
 
-    printf("--- Debug: Line Table ---\n");
+    printf("--- Debug: Line Table ---\n");//вывод таблицы 
     for (int i = 0; i < num_lines; i++) {
         printf("Line %d: Offset = %ld, Length = %d\n",
                i + 1, table[i].offset, table[i].length);
     }
     printf("-------------------------\n");
 
-    signal(SIGALRM, alarm_handler);
+    signal(SIGALRM, alarm_handler);//установка обработчика
 
-    int line_num;
+    int line_num;//при глашение
     while (1) {
         printf("Enter line number (0 to quit, 5 sec timeout): ");
         fflush(stdout);
 
-        alarm(5);
+        alarm(5);//таймер
         int res = scanf("%d", &line_num);
         alarm(0);
 
-        if (res != 1) {
+        if (res != 1) {//проверка число нет
             int c;
             while ((c = getchar()) != '\n' && c != EOF) {}
             continue;
@@ -101,7 +101,7 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
-        LineInfo li = table[line_num - 1];
+        LineInfo li = table[line_num - 1];//смещение
         if (lseek(fd, li.offset, SEEK_SET) == -1) {
             perror("lseek");
             continue;
@@ -114,6 +114,8 @@ int main(int argc, char *argv[]) {
         printf("%s\n", buf);
         free(buf);
     }
+    //make clean && make
+    //./line_lookup_alarm test.txt
 
     close(fd);
     free(table);
