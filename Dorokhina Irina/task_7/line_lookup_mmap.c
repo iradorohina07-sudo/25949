@@ -12,10 +12,10 @@ typedef struct {
     int length;
 } LineInfo;
 
-static char *g_map = NULL;
+static char *g_map = NULL;//указатель на отображение и размер файла
 static size_t g_size = 0;
 
-void alarm_handler(int sig) {
+void alarm_handler(int sig) {//обработчик печатает файл 
     (void)sig;
     const char *msg = "\n[TIMEOUT] Time is up! Printing full file content...\n";
     write(STDOUT_FILENO, msg, strlen(msg));
@@ -25,13 +25,13 @@ void alarm_handler(int sig) {
     _exit(EXIT_SUCCESS);
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { 
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <filename>\n", argv[0]);
         return 1;
     }
 
-    int fd = open(argv[1], O_RDONLY);
+    int fd = open(argv[1], O_RDONLY); //пусто или нет       
     if (fd == -1) {
         perror("open");
         return 1;
@@ -50,7 +50,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    g_size = (size_t)st.st_size;
+    g_size = (size_t)st.st_size;//отображаю в память 
     g_map = mmap(NULL, g_size, PROT_READ, MAP_PRIVATE, fd, 0);
     if (g_map == MAP_FAILED) {
         perror("mmap");
@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
     }
     close(fd);
 
-    LineInfo *table = NULL;
+    LineInfo *table = NULL;// построение таблицы 
     int num_lines = 0, capacity = 0;
     long line_start = 0;
 
@@ -75,7 +75,7 @@ int main(int argc, char *argv[]) {
             line_start = (long)i + 1;
         }
     }
-    if (line_start < (long)g_size) {
+    if (line_start < (long)g_size) {//\n отдельно 
         if (num_lines == capacity) {
             capacity = capacity ? capacity * 2 : 16;
             table = realloc(table, capacity * sizeof(LineInfo));
@@ -85,7 +85,7 @@ int main(int argc, char *argv[]) {
         num_lines++;
     }
 
-    printf("--- Debug: Line Table ---\n");
+    printf("--- Debug: Line Table ---\n");// вывод таблицы 
     for (int i = 0; i < num_lines; i++) {
         printf("Line %d: Offset = %ld, Length = %d\n",
                i + 1, table[i].offset, table[i].length);
@@ -94,7 +94,7 @@ int main(int argc, char *argv[]) {
 
     signal(SIGALRM, alarm_handler);
 
-    int line_num;
+    int line_num;//прглашение
     while (1) {
         printf("Enter line number (0 to quit, 5 sec timeout): ");
         fflush(stdout);
@@ -103,7 +103,7 @@ int main(int argc, char *argv[]) {
         int res = scanf("%d", &line_num);
         alarm(0);
 
-        if (res != 1) {
+        if (res != 1) {// если ввели не число 
             int c;
             while ((c = getchar()) != '\n' && c != EOF) {}
             continue;
@@ -118,6 +118,9 @@ int main(int argc, char *argv[]) {
         fwrite(g_map + li.offset, 1, li.length, stdout);
         fputc('\n', stdout);
     }
+    //make clean && make
+    //./line_lookup_mmap test.txt
+    //./line_lookup_mmap empty.txt
 
     free(table);
     munmap(g_map, g_size);
