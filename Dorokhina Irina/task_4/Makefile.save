@@ -1,0 +1,14 @@
+CC = gcc
+CFLAGS = -O2
+TARGET = list_strings
+SRC = list_strings.c
+
+all: $(TARGET)
+
+$(TARGET): $(SRC)
+	gcc -O2 -o list_strings list_strings.c
+
+clean:
+	rm -f list_strings
+
+.PHONY: all clean
